@@ -89,7 +89,7 @@ static int rknpu_gem_get_pages(struct rknpu_gem_object *rknpu_obj)
 	dma_addr = sg_dma_address(rknpu_obj->sgt->sgl);
 	rknpu_obj->dma_addr = dma_addr;
 
-	for_each_sg(rknpu_obj->sgt->sgl, s, rknpu_obj->sgt->nents, i) {
+	for_each_sg(rknpu_obj->sgt->sgl, s, rknpu_obj->sgt->orig_nents, i) {
 		dma_addr += s->length;
 		phys = sg_phys(s);
 		LOG_DEBUG(
@@ -603,7 +603,7 @@ static int rknpu_gem_alloc_buf_with_cache(struct rknpu_gem_object *rknpu_obj,
 	length = rknpu_obj->size;
 	offset = rknpu_obj->iova_start + cache_size;
 
-	for_each_sg(rknpu_obj->sgt->sgl, s, rknpu_obj->sgt->nents, i) {
+	for_each_sg(rknpu_obj->sgt->sgl, s, rknpu_obj->sgt->orig_nents, i) {
 		size = (length < s->length) ? length : s->length;
 
 #if KERNEL_VERSION(6, 3, 0) <= LINUX_VERSION_CODE
@@ -1491,8 +1491,8 @@ rknpu_gem_prime_import_sg_table(struct drm_device *dev,
 
 	rknpu_obj->sgt = sgt;
 
-	if (sgt->nents == 1) {
-		/* always physically continuous memory if sgt->nents is 1. */
+	if (sgt->orig_nents == 1) {
+		/* always physically continuous memory if sgt->orig_nents is 1. */
 		rknpu_obj->flags |= RKNPU_MEM_CONTIGUOUS;
 	} else {
 		/*
@@ -1759,7 +1759,7 @@ int rknpu_gem_sync_ioctl(struct drm_device *dev, void *data,
 					 RKNPU_CACHE_NBUF, args->flags);
 		}
 
-		for_each_sg(rknpu_obj->sgt->sgl, sg, rknpu_obj->sgt->nents, i) {
+		for_each_sg(rknpu_obj->sgt->sgl, sg, rknpu_obj->sgt->orig_nents, i) {
 			if (length == 0)
 				break;
 
